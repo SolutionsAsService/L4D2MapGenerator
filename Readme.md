@@ -82,3 +82,8 @@ Also converted: Doom pickups become item spawns, weak monsters become `infected`
 Options: `--theme concrete|dev`, `--scale`, `--vscale`, `--headroom`, `--brightness`, `--sky`, `--merge-tol`, `--min-area`, `--nav-cfg`, `--nav-seeds`, `--no-climb-help`, `--no-enemies`, `--no-merge`, `--no-detail`, `--no-chain`. The [L4Dmcp](https://github.com/SolutionsAsService/L4Dmcp) `l4d_doom_build` tool runs all of this plus the compile in one call.
 
 `vbsp` stops at about 65,000 t-junction indices. Large levels with ceilings can hit that; use `--sky` for those. Compile with the Authoring Tools or [L4Dmcp](https://github.com/SolutionsAsService/L4Dmcp), then run `map <name>` in the console. No nav mesh is generated, so bots and infected will not work until you build one in game (see the L4Dmcp `docs/learnings.md`).
+
+
+### Nav mesh without key presses
+
+The `--nav-cfg` script needs you to press numpad `+` in game. To build the mesh unattended instead, use [L4Dmcp](https://github.com/SolutionsAsService/L4Dmcp): `python -m l4dmcp.nav <map>` (or its `l4d_nav_build` tool) launches the game, reads the `setpos` seeds from the same `<map>_nav.cfg`, runs `nav_generate_incremental` and `nav_analyze` and saves the `.nav`. Tried on Doom E1M1 (2,553 areas) and MAP12 (4,702 areas); bots walk it. Close any open copy of the game first.
