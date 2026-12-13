@@ -65,3 +65,18 @@ CC BY-SA 3.0
 ## Map Tiles:
 A map tile is connected to the next tile with a "portal". To define a portal, create a solid brush within the outmost side of the tile. Apply the material `DEV/DEV_BLENDMEASURE` (configurable) to the side facing outward only. This markes this exact position to be a "portal". The combiner looks for portals to mend the tiles together. You may place a `prop_door_rotating` in the vicinity (configurable) of the portal. In case the door leads to nowhere, the combiner will remove the door and leaves the solid in place. In case the door connects to another room, the solid is removed and the door is left in place. A map tile must allow player transit between all portals.  
 A tile is always translated only, never rotated. Due to the translation, all positions will become integers (they should be integers anyway). Angles are unaffected.
+
+## Doom levels in L4D2
+
+`doom2vmf.py` converts a vanilla Doom, Doom II or Freedoom level into a `.vmf` you can compile for Left 4 Dead 2:
+
+```
+python doom2vmf.py freedoom/levels/e1m1.wad e1m1.vmf --level E1M1
+python doom2vmf.py freedoom/levels/map10.wad map10.vmf --sky      # big levels: open air, no ceilings
+```
+
+Floors and ceilings come from the level's own BSP subsectors, walls from one-sided linedefs, and player starts 1 to 4 become `info_player_start` and `info_survivor_position`. Doors and lifts are not simulated: a closed door is an open doorway. Doom's 24-unit steps are scaled to 18 so the survivors can climb them, and every room gets at least 112 units of headroom.
+
+Options: `--theme concrete|dev` (retail concrete materials, or dev textures), `--scale`, `--vscale`, `--headroom`, `--sky`, `--no-merge`, `--no-detail`, `--no-chain`.
+
+`vbsp` stops at about 65,000 t-junction indices. Large levels with ceilings can hit that; use `--sky` for those. Compile with the Authoring Tools or [L4Dmcp](https://github.com/SolutionsAsService/L4Dmcp), then run `map <name>` in the console. No nav mesh is generated, so bots and infected will not work until you build one in game (see the L4Dmcp `docs/learnings.md`).
