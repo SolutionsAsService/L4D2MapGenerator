@@ -77,6 +77,8 @@ python doom2vmf.py freedoom/levels/map10.wad map10.vmf --sky      # big levels: 
 
 Floors and ceilings come from the level's own BSP subsectors, walls from one-sided linedefs, and player starts 1 to 4 become `info_player_start` and `info_survivor_position`. Doors and lifts are not simulated: a closed door is an open doorway. Doom's 24-unit steps are scaled to 18 so the survivors can climb them, and every room gets at least 112 units of headroom.
 
-Options: `--theme concrete|dev` (retail concrete materials, or dev textures), `--scale`, `--vscale`, `--headroom`, `--sky`, `--no-merge`, `--no-detail`, `--no-chain`.
+Also converted: Doom pickups become item spawns, weak monsters become `infected`, big ones become director-spawned specials and tanks, ledges the survivors cannot jump get crate stairs, and `--nav-cfg` writes an in-game script that builds the nav mesh.
+
+Options: `--theme concrete|dev`, `--scale`, `--vscale`, `--headroom`, `--brightness`, `--sky`, `--merge-tol`, `--min-area`, `--nav-cfg`, `--nav-seeds`, `--no-climb-help`, `--no-enemies`, `--no-merge`, `--no-detail`, `--no-chain`. The [L4Dmcp](https://github.com/SolutionsAsService/L4Dmcp) `l4d_doom_build` tool runs all of this plus the compile in one call.
 
 `vbsp` stops at about 65,000 t-junction indices. Large levels with ceilings can hit that; use `--sky` for those. Compile with the Authoring Tools or [L4Dmcp](https://github.com/SolutionsAsService/L4Dmcp), then run `map <name>` in the console. No nav mesh is generated, so bots and infected will not work until you build one in game (see the L4Dmcp `docs/learnings.md`).

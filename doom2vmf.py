@@ -143,7 +143,17 @@ def _bbox(p):
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def merge_convex(polys, tol=0.002):
+JUMP_MAX = 36   # a ledge higher than this needs help (L4D2 steps 18 and jumps about 40)
+STEP_H = 34     # each crate stair is at most this high
+STEP_D = 40     # and this deep
+CRATE_MAT = "WOOD/BOARDWALKS01"
+
+
+def sector_at_side(lv, line, side_index):
+    return lv.sides[line[side_index]][5]
+
+
+def merge_convex(polys, tol=0.002, min_area=0.0):
     """Greedily merge polygons whose union is still convex (the hull has the area of both)."""
     polys = [hull(p) for p in polys]
     polys = [p for p in polys if len(p) >= 3]
@@ -167,7 +177,7 @@ def merge_convex(polys, tol=0.002):
                         continue
                 j += 1
             i += 1
-    return polys
+    return [p for p in polys if area(p) >= min_area]
 
 
 def leaf_polygons(lv: Level, bound: float):
@@ -282,7 +292,8 @@ class Vmf:
 
 
 # ---------------------------------------------------------------- conversion
-def convert(lv: Level, out: str, scale: float, vscale: float, headroom: float, theme: str, max_lights: int, wall: float, merge: bool = True, detail: bool = True, sky: bool = False, chain_walls: bool = True, brightness: float = 1.0):
+def convert(lv: Level, out: str, scale: float, vscale: float, headroom: float, theme: str, max_lights: int, wall: float, merge: bool = True, detail: bool = True, sky: bool = False, chain_walls: bool = True, brightness: float = 1.0, climb_help: bool = True, merge_tol: float = 0.002, min_area: float = 0.0,
+            enemies: bool = True, nav_cfg: str | None = None, nav_seeds: int = 10):
     xs = [v[0] for v in lv.verts]
     ys = [v[1] for v in lv.verts]
     cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
@@ -318,10 +329,10 @@ def convert(lv: Level, out: str, scale: float, vscale: float, headroom: float, t
             ceils.setdefault((round(sec_ceil[sec]), pick("ceil", lv.sectors[sec][3], theme)), []).append(pts)
     slabs = 0
     for (z, mat), polys in floors.items():
-        for pts in (merge_convex(polys) if merge else polys):
+        for pts in (merge_convex(polys, merge_tol, min_area) if merge else polys):
             slabs += vm.prism(pts, floor_min, z, mat, mat, mat, detail)
     for (z, mat), polys in (() if sky else ceils.items()):
-        for pts in (merge_convex(polys) if merge else polys):
+        for pts in (merge_convex(polys, merge_tol, min_area) if merge else polys):
             slabs += vm.prism(pts, z, ceil_max, mat, mat, mat, detail)
 
     walls = 0
@@ -400,6 +411,54 @@ def convert(lv: Level, out: str, scale: float, vscale: float, headroom: float, t
             ref = lv.nodes[ref][12] if cross <= 0 else lv.nodes[ref][13]
         return sector_of_subsector(lv, ref & 0x7FFF)
 
+    # Ledges the survivors cannot jump (Doom's player has no jump, L4D2's reaches about 40 units): add crate stairs
+    stairs = 0
+    if climb_help:
+        done_pairs = set()
+        ledges = []
+        for l in lv.lines:
+            if l[6] == 0xFFFF:
+                continue
+            fa, fb = sector_at_side(lv, l, 5), sector_at_side(lv, l, 6)
+            if fa == fb:
+                continue
+            d = abs(sec_floor[fa] - sec_floor[fb])
+            if d <= JUMP_MAX:
+                continue
+            ledges.append((math.hypot(*[a - b for a, b in zip(lv.verts[l[0]], lv.verts[l[1]])]), l, fa, fb, d))
+        for length, l, fa, fb, d in sorted(ledges, key=lambda t: -t[0]):
+            key = tuple(sorted((fa, fb)))
+            if key in done_pairs or d > 330 or length < 24:
+                continue
+            low_is_front = sec_floor[fa] < sec_floor[fb]
+            (x1, y1), (x2, y2) = P(*lv.verts[l[0]]), P(*lv.verts[l[1]])
+            dx, dy = x2 - x1, y2 - y1
+            ln = math.hypot(dx, dy)
+            ux, uy = dx / ln, dy / ln
+            nx, ny = (uy, -ux) if low_is_front else (-uy, ux)  # points into the lower sector
+            low_sec = fa if low_is_front else fb
+            low_z = sec_floor[low_sec]
+            n = math.ceil(d / STEP_H) - 1
+            w = min(72, ln * 0.9)
+            mx, my = (x1 + x2) / 2, (y1 + y2) / 2
+            rects = []
+            ok = True
+            for j in range(n):  # j = 0 is the step against the ledge
+                a0, a1 = j * STEP_D - 2, (j + 1) * STEP_D
+                quad = [(mx - ux * w / 2 + nx * a0, my - uy * w / 2 + ny * a0), (mx + ux * w / 2 + nx * a0, my + uy * w / 2 + ny * a0),
+                        (mx + ux * w / 2 + nx * a1, my + uy * w / 2 + ny * a1), (mx - ux * w / 2 + nx * a1, my - uy * w / 2 + ny * a1)]
+                for qx, qy in quad[2:] + [((quad[0][0] + quad[2][0]) / 2, (quad[0][1] + quad[2][1]) / 2)]:
+                    if sector_at(cx + qx / scale, cy + qy / scale) != low_sec:
+                        ok = False
+                rects.append(quad)
+            if not ok or not rects:
+                continue
+            done_pairs.add(key)
+            for j, quad in enumerate(rects):
+                h = d * (n - j) / (n + 1)
+                vm.prism(quad, floor_min, low_z + h, CRATE_MAT, CRATE_MAT, CRATE_MAT, True)
+            stairs += 1
+
     # Survivor spawns: player 1 is info_player_start; four ordered info_survivor_position around it
     p1 = starts[1]
     sx, sy = P(p1[0], p1[1])
@@ -434,20 +493,76 @@ def convert(lv: Level, out: str, scale: float, vscale: float, headroom: float, t
             vm.entity(cls, (x, y, sec_floor[sector_at(t[0], t[1])] + 6), count="1", angles="0 %d 0" % t[2])
             items += 1
 
-    # lights: one per sector, at the middle of its biggest polygon. Doom's light level sets the brightness,
-    # kept low and with a falloff, because L4D2's lighting is far hotter than Doom's.
-    lit = [] if sky else sorted(biggest.items(), key=lambda kv: -kv[1][0])[:max_lights]
-    for sec, (a, pts) in lit:
-        mx = sum(p[0] for p in pts) / len(pts)
-        my = sum(p[1] for p in pts) / len(pts)
-        level = lv.sectors[sec][4]
-        bright = int((30 + level * 55 // 255) * brightness)
-        vm.entity("light", (mx, my, sec_ceil[sec] - 20), _light="255 240 215 %d" % bright,
-                  _lightHDR="-1 -1 -1 1", _lightscaleHDR="1", _distance="0", _fifty_percent_distance="220",
-                  _zero_percent_distance="720", style="0")
+    # Enemies. Weak Doom monsters become common infected, placed directly so they wait for you and give chase once
+    # they see you; big ones become director-spawned specials and tanks. All of it needs a nav mesh to move.
+    enemy_count = 0
+    if enemies:
+        COMMON = {3004, 9, 65, 3001, 84, 3006, 58, 3002}
+        SPECIAL = {3005: "boomer", 66: "hunter", 67: "spitter", 68: "smoker", 71: "jockey", 3003: "charger", 69: "charger",
+                   64: "witch", 16: "tank", 7: "tank"}
+        for t in lv.things:
+            if not (t[4] & 0x02) or (t[4] & 0x10):
+                continue
+            x, y = P(t[0], t[1])
+            z = sec_floor[sector_at(t[0], t[1])] + 4
+            if t[3] in COMMON:
+                vm.entity("infected", (x, y, z), angles="0 %d 0" % t[2])
+                enemy_count += 1
+            elif t[3] in SPECIAL:
+                vm.entity("info_zombie_spawn", (x, y, z), population=SPECIAL[t[3]], offer_tank="1" if SPECIAL[t[3]] == "tank" else "0")
+                enemy_count += 1
+
+    # Lights. Big sectors get several, one per ~450x450 units; Doom's light level sets the brightness, kept low
+    # with a falloff because L4D2's lighting is far hotter than Doom's. Damaging floors glow green, blinking
+    # sectors blink.
+    lit = []
+    if not sky:
+        for sec, polys in by_sector.items():
+            polys = sorted(polys, key=lambda pl: -area(pl))
+            total = sum(area(pl) for pl in polys)
+            count = max(1, min(8, round(total / (450 * 450))))
+            spec = lv.sectors[sec][5]
+            level = lv.sectors[sec][4]
+            color = "120 255 120" if spec in (4, 5, 7, 16) else "255 240 215"
+            style = "1" if spec in (1, 2, 3, 4, 12, 13, 17) else ("2" if spec == 8 else "0")
+            bright = int((30 + level * 55 // 255) * brightness / (1 + 0.25 * (count > 1)))
+            for pts in polys[:count]:
+                mx = sum(q[0] for q in pts) / len(pts)
+                my = sum(q[1] for q in pts) / len(pts)
+                lit.append(sec)
+                vm.entity("light", (mx, my, sec_ceil[sec] - 20), _light="%s %d" % (color, bright),
+                          _lightHDR="-1 -1 -1 1", _lightscaleHDR="1", _distance="0", _fifty_percent_distance="220",
+                          _zero_percent_distance="720", style=style)
+                if len(lit) >= max_lights:
+                    break
+            if len(lit) >= max_lights:
+                break
+
+    # Nav mesh seed script: stand over a few walkable spots, mark them, then let the game flood-fill and analyse.
+    if nav_cfg:
+        seeds = [(sx, sy, sz)]
+        bigs = sorted(biggest.items(), key=lambda kv: -kv[1][0])
+        for sec, (a_, pts) in bigs:
+            if len(seeds) >= nav_seeds:
+                break
+            mx = sum(q[0] for q in pts) / len(pts)
+            my = sum(q[1] for q in pts) / len(pts)
+            if all(math.hypot(mx - q[0], my - q[1]) > 400 for q in seeds):
+                seeds.append((mx, my, sec_floor[sec]))
+        lines = [["sv_cheats 1", "z_debug 1", "director_stop", "nb_delete_all", "nav_edit 1"]]
+        for x, y, z in seeds:
+            lines.append(["setpos %d %d %d" % (x, y, z + 48), "setang 90 0 0"])
+            lines.append(["nav_mark_walkable"])
+        lines += [["nav_generate_incremental"], ["nav_analyze"], ["nav_save"], ["director_start", "sv_cheats 0"]]
+        txt = "bind KP_PLUS navgen000\n"
+        for num, ln in enumerate(lines):
+            txt += 'alias "navgen%03i" "%s;bind KP_PLUS navgen%03i"\n' % (num, ";".join(ln), num + 1)
+        txt += 'alias "navgen%03i" "echo Finished"\n' % len(lines)
+        Path(nav_cfg).write_text(txt)
+
     vm.write(out)
     return {"level": lv.name, "floor_ceiling_slabs": slabs, "wall_slabs": walls, "sectors": len(lv.sectors),
-            "leaf_polygons": leaves, "lights": len(lit), "items": items, "scale": round(scale, 3), "brushes": len(vm.solids)}
+            "leaf_polygons": leaves, "lights": len(lit), "items": items, "stairs": stairs, "enemies": enemy_count, "scale": round(scale, 3), "brushes": len(vm.solids)}
 
 
 def main():
@@ -465,10 +580,17 @@ def main():
     ap.add_argument("--sky", action="store_true", help="open-air map: no ceilings, a sky brush and a sun instead. About half the brushes, so big levels compile")
     ap.add_argument("--no-chain", action="store_true", help="do not merge collinear one-sided linedefs into one wall slab")
     ap.add_argument("--brightness", type=float, default=1.0, help="multiplier for every light (default 1.0, already much dimmer than the first version)")
-    ap.add_argument("--max-lights", type=int, default=400)
+    ap.add_argument("--merge-tol", type=float, default=0.002, help="how non-convex a merged floor may be (fraction of area); raise for fewer faces")
+    ap.add_argument("--min-area", type=float, default=0.0, help="drop floor and ceiling pieces smaller than this many square units (leaves small pits); use on levels vbsp cannot take")
+    ap.add_argument("--no-climb-help", action="store_true", help="do not add crate stairs against ledges the survivors cannot jump")
+    ap.add_argument("--no-enemies", action="store_true", help="do not turn Doom monsters into infected")
+    ap.add_argument("--nav-cfg", help="also write the in-game nav mesh script here (exec it, then press numpad + repeatedly)")
+    ap.add_argument("--nav-seeds", type=int, default=10, help="how many walkable seeds the nav script marks (default 10)")
+    ap.add_argument("--max-lights", type=int, default=900)
     a = ap.parse_args()
     lv = Level(Path(a.wad).read_bytes(), a.level)
-    info = convert(lv, a.outfile, a.scale, a.vscale, a.headroom, a.theme, a.max_lights, a.wall, not a.no_merge, not a.no_detail, a.sky, not a.no_chain, a.brightness)
+    info = convert(lv, a.outfile, a.scale, a.vscale, a.headroom, a.theme, a.max_lights, a.wall, not a.no_merge, not a.no_detail, a.sky, not a.no_chain, a.brightness, not a.no_climb_help, a.merge_tol, a.min_area,
+                  not a.no_enemies, a.nav_cfg, a.nav_seeds)
     print(info)
 
 
