@@ -87,3 +87,10 @@ Options: `--theme concrete|dev`, `--scale`, `--vscale`, `--headroom`, `--brightn
 ### Nav mesh without key presses
 
 The `--nav-cfg` script needs you to press numpad `+` in game. To build the mesh unattended instead, use [L4Dmcp](https://github.com/SolutionsAsService/L4Dmcp): `python -m l4dmcp.nav <map>` (or its `l4d_nav_build` tool) launches the game, reads the `setpos` seeds from the same `<map>_nav.cfg`, runs `nav_generate_incremental` and `nav_analyze` and saves the `.nav`. Tried on Doom E1M1 (2,553 areas) and MAP12 (4,702 areas); bots walk it. Close any open copy of the game first.
+
+
+### Doom levels as a campaign
+
+`--campaign-json <file>` makes a level one map of a campaign: a JSON file with `index`, `total`, `finale`, `next_map`, `lm_in`, `lm_out` and `ramp`. The level's Doom exit (a switch or a walk-over exit line, else the room farthest from the start) becomes an `info_changelevel` into the next map with a landmark and a checkpoint door; on the last map it becomes a `trigger_finale` radio, an escape vehicle and an escape zone instead. Each map also gets supplies near the start and a `logic_script` named `doom_ramp` that sets the Director for that map.
+
+[L4Dmcp](https://github.com/SolutionsAsService/L4Dmcp) does the rest in one call (`python -m l4dmcp.campaign ep1 <freedoom/levels> --out <dir>`, or its `l4d_doom_campaign` tool): it compiles every map, builds the nav meshes, tags the finale area (the Director will not start a finale without one), and writes the mission file, the Director scripts and a Campaign menu card. What was verified in game: a level change from map 1 to map 2, the ramp changing the infected cap from map to map, and a whole finale (waves, tanks, escape, win). What was not: a human playing a campaign through the menu.
