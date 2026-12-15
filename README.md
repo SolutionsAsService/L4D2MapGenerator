@@ -1,17 +1,34 @@
-## About:
-This is a proof of concept random map generator for Source Based games.  
-It is intended to create levels from random map tiles for Left 4 Dead 2.  
-Originally abandoned; now maintained as the map generator of the SHADW modding stack (see `shadw-modding`, adapter `l4d2-hammer`).  
-Created by Mc$core, ask him for help. Knowledge of Python programming required.  
-http://www.hehoe.de/mcs  
-CC BY-SA 3.0
+## About
+A random map generator for Source engine games, aimed at Left 4 Dead 2. It joins hand-made or generated map tiles into one level (`combiner.py`), checks the result (`validate_vmf.py`) and writes the nav mesh script. It is maintained as the map generator of the SHADW modding stack (`shadw-modding`, adapter `l4d2-hammer`).
+Created by Mc$core (http://www.hehoe.de/mcs). CC BY-SA 3.0.
 
-**Note:** As of 2019, this generator is not fully operative. The map generation itself is fine, but it looks like the [navigation mesh generation](https://developer.valvesoftware.com/wiki/Navigation_Meshes) was changed. You can see the map, but due to a reportedly troublesome navigation mesh, the the map is "unplayable" in Left 4 Dead 2 as no zombies will spawn.
+Doom levels also convert to Left 4 Dead 2 maps and campaigns: see [`doom/`](doom/README.md).
+
+## Repository layout
+| Path | What it is |
+|---|---|
+| `combiner.py` | Joins tiles into a map, writes `combined.vmf` and the nav script |
+| `MapTile.py`, `VMFFile.py`, `VMFNode.py` | Tile, VMF file and VMF node classes |
+| `make_tiles.py` | Writes the procedural tile sets into `tiles/` |
+| `tiles/` | Tile sets: `office` (hand-made) and `corridor`, `sewer`, `hospital`, `street` (generated) |
+| `validate_vmf.py` | Checks a map or a tile set (IDs, spawn, nav markers, `--reach` flood fill) |
+| `selftest.py` | Rotation and translation self-test for a tile set |
+| `doom/` | Doom WAD to VMF converter, its tests and its [README](doom/README.md) |
+| `docs/sources.md` | Outside map sources and floor plans, with licenses and plans |
+| `.github/workflows/ci.yml` | Generates and validates every set on each push |
+
+## Quick start (any machine with Python 3 and NumPy)
+```
+python3 make_tiles.py                                    # once: writes tiles/corridor, sewer, hospital, street
+python3 combiner.py --tilesdir tiles/corridor --tilecount 12 --seed 42 --outfile corridor.vmf
+python3 validate_vmf.py corridor.vmf --reach             # expect: 0 errors
+```
+`combiner.py` writes the nav script `<outfile>.cfg` next to the VMF when the game's `cfg` folder is not at `../../../left4dead2/cfg`.
 
 ## Usage:
 * Put the files into the directory `…\Steam\SteamApps\common\left 4 dead 2\sdk_content\mapsrc\mcs`.
 * Hold shift while performing a right-click in the directory and open a PowerShell or command-line here.
-* Run the python script `combiner.py`. The script was tested with Python 3.7.0 and NumPy 1.17.4.
+* Run the python script `combiner.py`. It writes `combined.vmf`. Tested with Python 3.7 to 3.13 and NumPy 1.17 to 2.5.
 * Open the resulting map source file `combined.vmf` in the Hammer Editor with the appropriate configuration (for L4D2 Hammer is started from the L4D2 Authoring Tools).
 * Choose File → Run Map.
 * Start L4D2 with the console enabled (using `-console` and `-dev` as command-line parameters is recommended) and load the map (direct execution by Hammer is fine, too).
@@ -32,8 +49,6 @@ CC BY-SA 3.0
 - `sides` lists of overlays keep their separating spaces when IDs are shifted (they were glued into one number).
 - `once_` tiles are removed from the pool in every weighted copy; `--seed`/`--tilecount` are integers; deprecated `numpy.fromstring` text mode replaced; files use LF.
 - `validate_vmf.py` and a GitHub Action generate ten seeds and validate each.
-
-**Verified:** generation, the file checks above and the flood fill (all four new sets, ten seeds each, no leak, finale reachable), on Python 3.13 / NumPy 2.5. **Not verified:** vbsp compile, Hammer load and the in-game nav mesh need a Left 4 Dead 2 install, which was not available. The nav mesh problem noted above is therefore still open.
 
 ## Tile rotation and tile sets
 - Every tile is also used turned by 90, 180 and 270 degrees (`--no-rotate` turns it off). Rotation moves planes, origins, `angles`, texture axes, displacement vectors, overlay basis vectors and door hinge `axis`; `selftest.py` checks that four turns are the identity and that rotating twice by 90 equals 180.
@@ -66,31 +81,19 @@ CC BY-SA 3.0
 A map tile is connected to the next tile with a "portal". To define a portal, create a solid brush within the outmost side of the tile. Apply the material `DEV/DEV_BLENDMEASURE` (configurable) to the side facing outward only. This markes this exact position to be a "portal". The combiner looks for portals to mend the tiles together. You may place a `prop_door_rotating` in the vicinity (configurable) of the portal. In case the door leads to nowhere, the combiner will remove the door and leaves the solid in place. In case the door connects to another room, the solid is removed and the door is left in place. A map tile must allow player transit between all portals.  
 A tile is always translated only, never rotated. Due to the translation, all positions will become integers (they should be integers anyway). Angles are unaffected.
 
-## Doom levels in L4D2
+## Test results
 
-`doom2vmf.py` converts a vanilla Doom, Doom II or Freedoom level into a `.vmf` you can compile for Left 4 Dead 2:
+**Generator, run in CI on every push** (Python 3.12, NumPy):
+- Rotation and translation self-test passes for all five sets: four quarter turns return the original and two 90 degree turns equal 180.
+- Every tile of every set is well formed, and the generated sets match `make_tiles.py` output.
+- 40 maps (4 generated sets x 10 seeds, 12 tiles each) have unique IDs, a spawn point, a reachable finale and no leaks.
+- The office set still generates; its reachability check is coarse because of its sloped brushes, so problems there are warnings.
 
-```
-python doom2vmf.py freedoom/levels/e1m1.wad e1m1.vmf --level E1M1
-python doom2vmf.py freedoom/levels/map10.wad map10.vmf --sky      # big levels: open air, no ceilings
-```
+**Compiled and played** on Left 4 Dead 2 with the Authoring Tools (app 563):
+- `corridor`, 12 tiles plus finale, seed 42, 232 KB VMF: `vbsp` exit 0, no leak, 39 s; `vvis` and `vrad` exit 0. One warning: two sides still use `DEV/DEV_BLENDMEASURE`, the portal marker. The map loads as `gen_corridor`, you spawn in the start tile and can walk all of it. The tiles are plain white dev textures.
+- The other sets (`sewer`, `hospital`, `street`, `office`) are checked offline only. They have not been through `vbsp` or played.
 
-Floors and ceilings come from the level's own BSP subsectors, walls from one-sided linedefs, and player starts 1 to 4 become `info_player_start` and `info_survivor_position`. Doors and lifts are not simulated: a closed door is an open doorway. Doom's 24-unit steps are scaled to 18 so the survivors can climb them, and every room gets at least 112 units of headroom.
+**Not done:** the finale tile has nav markers and a spawn but no rescue vehicle or `trigger_finale`; nav mesh generation still needs the in-game `exec` step (or [L4Dmcp](https://github.com/SolutionsAsService/L4Dmcp) to drive it unattended); the dev materials are not themed.
 
-Also converted: Doom pickups become item spawns, weak monsters become `infected`, big ones become director-spawned specials and tanks, ledges the survivors cannot jump get crate stairs, and `--nav-cfg` writes an in-game script that builds the nav mesh.
-
-Options: `--theme concrete|dev`, `--scale`, `--vscale`, `--headroom`, `--brightness`, `--sky`, `--merge-tol`, `--min-area`, `--nav-cfg`, `--nav-seeds`, `--no-climb-help`, `--no-enemies`, `--no-merge`, `--no-detail`, `--no-chain`. The [L4Dmcp](https://github.com/SolutionsAsService/L4Dmcp) `l4d_doom_build` tool runs all of this plus the compile in one call.
-
-`vbsp` stops at about 65,000 t-junction indices. Large levels with ceilings can hit that; use `--sky` for those. Compile with the Authoring Tools or [L4Dmcp](https://github.com/SolutionsAsService/L4Dmcp), then run `map <name>` in the console. No nav mesh is generated, so bots and infected will not work until you build one in game (see the L4Dmcp `docs/learnings.md`).
-
-
-### Nav mesh without key presses
-
-The `--nav-cfg` script needs you to press numpad `+` in game. To build the mesh unattended instead, use [L4Dmcp](https://github.com/SolutionsAsService/L4Dmcp): `python -m l4dmcp.nav <map>` (or its `l4d_nav_build` tool) launches the game, reads the `setpos` seeds from the same `<map>_nav.cfg`, runs `nav_generate_incremental` and `nav_analyze` and saves the `.nav`. Tried on Doom E1M1 (2,553 areas) and MAP12 (4,702 areas); bots walk it. Close any open copy of the game first.
-
-
-### Doom levels as a campaign
-
-`--campaign-json <file>` makes a level one map of a campaign: a JSON file with `index`, `total`, `finale`, `next_map`, `lm_in`, `lm_out` and `ramp`. The level's Doom exit (a switch or a walk-over exit line, else the room farthest from the start) becomes an `info_changelevel` into the next map with a landmark and a checkpoint door; on the last map it becomes a `trigger_finale` radio, an escape vehicle and an escape zone instead. Each map also gets supplies near the start and a `logic_script` named `doom_ramp` that sets the Director for that map.
-
-[L4Dmcp](https://github.com/SolutionsAsService/L4Dmcp) does the rest in one call (`python -m l4dmcp.campaign ep1 <freedoom/levels> --out <dir>`, or its `l4d_doom_campaign` tool): it compiles every map, builds the nav meshes, tags the finale area (the Director will not start a finale without one), and writes the mission file, the Director scripts and a Campaign menu card. What was verified in game: a level change from map 1 to map 2, the ramp changing the infected cap from map to map, and a whole finale (waves, tanks, escape, win). What was not: a human playing a campaign through the menu.
+## Doom
+The Doom converter lives in [`doom/`](doom/README.md): 68 of 68 Freedoom levels compile and have a nav mesh, and three Freedoom campaigns of five maps each play through unattended with a ramping Director and a finale.

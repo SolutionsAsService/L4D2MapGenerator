@@ -27,4 +27,4 @@ jobs:
       - name: Office set still generates
         run: python3 combiner.py --seed 1 --cfgfile "" --outfile /tmp/office.vmf && python3 validate_vmf.py /tmp/office.vmf
       - name: Doom converter
-        run: python3 test_doom2vmf.py
+        run: python3 doom/test_doom2vmf.py
