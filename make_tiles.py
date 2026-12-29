@@ -73,9 +73,9 @@ class Writer:
   def world_brush(self, lo, hi, **kw):
     self.parts.append(self.brush(lo, hi, **kw))
 
-  def detail(self, lo, hi):
+  def detail(self, lo, hi, **kw):
     """A func_detail brush entity (pillars, crates): does not split vis."""
-    body = self.brush(lo, hi).replace("\t\tsolid", "\tsolid").replace("\n\t\t", "\n\t")
+    body = self.brush(lo, hi, **kw).replace("\t\tsolid", "\tsolid").replace("\n\t\t", "\n\t")
     self.entities.append("entity\n{\n\t\"id\" \"%d\"\n\t\"classname\" \"func_detail\"\n%s}\n" % (self.nid(), body))
 
   def point(self, classname, origin, **props):

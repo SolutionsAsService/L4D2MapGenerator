@@ -20,7 +20,10 @@ python3 image2vmf.py https://example.com/picture.jpg mymap.vmf   # or a file: pl
 
 Floor plans and drawings keep their lines as walls; in photos the strong outlines become walls. Cut-off areas are joined by corridors, guns and
 medkits are placed at the start and ammo on the way, and `mymap_preview.png` shows the layout. `--mode plan|photo`, `--invert` and `--max-size`
-change the reading. Walls have one height and one material. A link to a web page works when the page has a preview image.
+change the reading. A link to a web page works when the page has a preview image.
+
+Brightness shapes the map: lighter floor is higher (16 unit steps, never more than one between neighbours), darker walls are taller and use
+another material, and the lamps take the picture's colours. `--flat` turns this off.
 
 ## Repository layout
 | Path | What it is |

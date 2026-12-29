@@ -74,3 +74,32 @@ with tempfile.TemporaryDirectory() as tmp:
   r = subprocess.run([sys.executable, "image2vmf.py", "file:///etc/hostname", os.path.join(tmp, "no.vmf")], cwd=HERE, capture_output=True, text=True)
   assert r.returncode != 0 and "only http" in r.stderr
   print("ok link")
+
+  # tones become heights, every step stays walkable
+  sys.path.insert(0, HERE)
+  import image2vmf
+  import MapTile
+  import sites
+  shade = Image.fromarray(numpy.tile(numpy.linspace(60, 255, 300, dtype=numpy.uint8), (200, 1))).convert("RGB")
+  draw = ImageDraw.Draw(shade)
+  for x in (60, 150, 240):
+    draw.rectangle((x, 0, x + 6, 130), fill=(x, 20, 20))
+  shade.save(os.path.join(tmp, "shade.png"))
+  out = os.path.join(tmp, "shade.vmf")
+  info = image2vmf.build(os.path.join(tmp, "shade.png"), out, mode="photo")
+  check(out)
+  rgb = image2vmf.colours(image2vmf.load(os.path.join(tmp, "shade.png")), (60, 90))
+  floor = numpy.zeros((60, 90), dtype=bool)
+  floor[3:-3, 3:-3] = True
+  level = image2vmf.floor_levels(rgb, floor, [(30, 80)], 6)
+  assert level.max() == 3 and level[30, 80] == 0
+  for axis in (0, 1):
+    both = floor & numpy.roll(floor, 1, axis)
+    assert abs(level - numpy.roll(level, 1, axis))[both].max() <= 1
+  assert info["steps"] > 0
+  tile = MapTile.MapTile()
+  tile.map = image2vmf.VMFFile().fromfile(out)
+  assert sites.build(tile.map.root)["route_length"] > 1000  # walks start to finale with 16 unit steps
+  flat = image2vmf.build(os.path.join(tmp, "shade.png"), os.path.join(tmp, "flat.vmf"), flat=True)
+  assert flat["steps"] == 0
+  print("ok tones: %d walls, %d raised floor pieces" % (info["walls"], info["steps"]))
