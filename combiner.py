@@ -1,3 +1,4 @@
+import ending
 import MapTile
 import sites
 from VMFNode import vectorToString
@@ -149,6 +150,7 @@ if __name__ == "__main__":
   parser.add_argument("--seed", type=int, help="Seed to initialize the pseudo-random number generator with. This random seed affects the selection of tiles and connections. Different values lead to completely different map layouts.", default=42)
   parser.add_argument("--tilecount", type=int, help="How many tiles there should be in the map.", default=19)
   parser.add_argument("--sites", help="also write the game-mode positions (route, spots, doorways) to this .nut file")
+  parser.add_argument("--no-ending", action="store_true", help="do not add the finale radio, escape vehicle and finale script")
   parser.add_argument("--no-rotate", action="store_true", help="Do not use the tiles rotated by 90, 180 and 270 degrees.")
   parser.add_argument("--tries", type=int, default=50, help="How many consecutive seeds (seed, seed+1, ...) to try until a map with a finale is found. A map without a finale is not playable, so it is never written. Use 1 for the old single-shot behaviour.")
   args = parser.parse_args()
@@ -168,8 +170,11 @@ if __name__ == "__main__":
   if base is None:
     raise SystemExit("No complete map after %d attempt(s); try another --seed, fewer --tilecount or more --tries."%(max(args.tries, 1)))
 
+  map_name = os.path.splitext(os.path.basename(args.outfile))[0]
   with open(args.outfile, "w") as file:
-    file.write(base.map.root.ToStringRecurse(0))
+    file.write(base.map.root.ToStringRecurse(0) if args.no_ending else ending.vmf_text(base.map.root, map_name))
+  if not args.no_ending:
+    ending.write_script(os.path.dirname(os.path.abspath(args.outfile)), map_name)
 
   if args.sites:
     with open(args.sites, "w") as file:

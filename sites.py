@@ -16,7 +16,7 @@ HEIGHT = 5  # free voxels a survivor needs (80 units)
 
 
 def _boxes(root):
-  for solid in root.FindRecurse(lambda n: n.name == "solid"):
+  for solid in root.FindRecurse(lambda n: n.name == "solid" and not validate_vmf.is_trigger(n)):
     points = numpy.array([side.plane for side in solid.children if side.name == "side" and side.plane is not None]).reshape(-1, 3)
     if len(points):
       yield points.min(axis=0), points.max(axis=0)

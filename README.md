@@ -6,6 +6,16 @@ Doom levels also convert to Left 4 Dead 2 maps and campaigns: see [`doom/`](doom
 
 Generated maps can carry positions for four game modes (Last Stand, Convoy, Extraction, Blackout): see [`modes/`](modes/README.md).
 
+## Endings and floor plan pictures
+
+Every generated map ends: a radio at the finale starts waves and tanks, then an escape vehicle arrives (`ending.py`; `--no-ending` to skip).
+Next to `out.vmf` you get `out_finale.nut`: put it in `left4dead2/scripts/vscripts/` (L4Dmcp's `l4d_compile_map` does this), and build the nav
+mesh with FINALE areas marked (L4Dmcp's `l4d_nav_build` does). Not yet played in game in this form; the Doom campaigns use the same entities.
+
+```sh
+python3 image2vmf.py plan.png plan.vmf   # dark pixels are walls, light pixels are floor
+```
+
 ## Repository layout
 | Path | What it is |
 |---|---|

@@ -1,6 +1,6 @@
 # Outside sources for map layouts
 
-We want more input than five hand-made tile sets: real level layouts from other games and real floor plans, turned into L4D2 geometry. This file records what we found, what its license allows, and where we keep it. **Nothing here has been converted yet.**
+We want more input than five hand-made tile sets: real level layouts from other games and real floor plans, turned into L4D2 geometry. This file records what we found, what its license allows, and where we keep it. **None of these sources has been converted yet.** `image2vmf.py` turns a plain black-and-white floor plan picture into a map.
 
 The raw downloads live outside this repo, in `H:\L4D2-sources` (they are large and some are not ours to redistribute). Only converters, notes and small derived tiles belong in the repo.
 
@@ -34,4 +34,4 @@ Every converter must pass the same gates as the procedural tiles: unique ids, a 
 
 - L4D2 needs a nav mesh and Director data, not just walls. See the L4Dmcp `docs/learnings.md`.
 - Dev textures render as flat white tiles. A theme step that swaps in retail materials is needed before maps look like a campaign.
-- The finale needs `trigger_finale` and a rescue vehicle. Today the finale tile has markers and a spawn only.
+- The finale needs `trigger_finale`, a rescue vehicle and FINALE nav areas. `ending.py` adds the first two; L4Dmcp marks the areas.

@@ -52,6 +52,11 @@ def checkVMF(vmf, label):
 VOXEL = 16
 
 
+def is_trigger(solid):
+  """Trigger brushes are walked through."""
+  return all(s.properties.get("material", "").upper() == "TOOLS/TOOLSTRIGGER" for s in solid.children if s.name == "side")
+
+
 def reachability(vmf, label):
   """Voxelises every brush by its bounding box (exact for axis aligned brushes, a coarse hull for slopes) and flood
   fills the free space from the start position.
@@ -61,6 +66,8 @@ def reachability(vmf, label):
   boxes = []
   sloped = 0
   for solid in root.FindRecurse(lambda n: n.name == "solid"):
+    if is_trigger(solid):
+      continue
     points = numpy.array([side.plane for side in solid.children if side.name == "side" and side.plane is not None]).reshape(-1, 3)
     if len(points) == 0:
       continue

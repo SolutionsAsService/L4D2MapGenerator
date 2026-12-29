@@ -8,7 +8,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install numpy
+      - run: pip install numpy pillow
       - name: Rotation and translation self-test
         run: |
           for set in office corridor sewer hospital street; do python3 selftest.py tiles/$set; done
@@ -26,6 +26,8 @@ jobs:
           done
       - name: Office set still generates
         run: python3 combiner.py --seed 1 --cfgfile "" --outfile /tmp/office.vmf && python3 validate_vmf.py /tmp/office.vmf
+      - name: Tile, picture and Doom maps have an ending
+        run: python3 test_endings.py
       - name: Doom converter
         run: python3 doom/test_doom2vmf.py
       - name: Game modes pack, with positions on walkable ground

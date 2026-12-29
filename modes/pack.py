@@ -47,13 +47,16 @@ def main(argv):
     shutil.copy(os.path.join(HERE, "shadw_core.nut"), scripts)
     name = args.mode
     if args.tiles:
+      import ending
       import sites
       base, seed = generate(args.tiles, args.seed, args.tilecount)
       name = args.map_name or "%s_%s_%d" % (args.mode, args.tiles, seed)
       with open(os.path.join(args.out, name + ".vmf"), "w", newline="\n") as handle:
-        handle.write(base.map.root.ToStringRecurse(0))
+        handle.write(ending.vmf_text(base.map.root, name))
       with open(os.path.join(args.out, name + "_nav.cfg"), "w", newline="\n") as handle:
         handle.write(base.generateNavMeshScript())
+      ending.write_script(args.out, name)
+      ending.write_script(scripts, name)
       data = sites.build(base.map.root, base.joins)
       os.makedirs(os.path.join(scripts, "shadw_sites"))
       with open(os.path.join(scripts, "shadw_sites", name + ".nut"), "w", newline="\n") as handle:

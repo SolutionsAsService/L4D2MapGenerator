@@ -46,6 +46,8 @@ Example, E1M1 at scale 1.5: 182 sectors, 682 leaf polygons, 1,163 floor and ceil
 
 Loaded in game as `map doom/e1m1`. Checked: it loads, survivors spawn on the four ordered positions, bots walk the mesh, the lighting is playable after the brightness fix. Not checked: infected chasing a human player on these meshes, and walking every crate stair.
 
+A level converted on its own ends too: a radio finale and escape vehicle at the Doom exit, with `<map>_finale.nut` beside the VMF (`--no-finale` to skip).
+
 ## Nav mesh
 
 `--nav-cfg` writes an in-game script that needs numpad `+` presses. To build the mesh with no key presses, use L4Dmcp: `python -m l4dmcp.nav <map>` (or its `l4d_nav_build` tool) launches the game, reads the `setpos` seeds from `<map>_nav.cfg`, runs `nav_generate_incremental` and `nav_analyze` and saves the `.nav`. Close any open copy of the game first, because only one can run.
