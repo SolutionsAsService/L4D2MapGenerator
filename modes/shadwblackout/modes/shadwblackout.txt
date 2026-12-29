@@ -1,0 +1,8 @@
+"shadwblackout"
+{
+	"base"		"coop"
+	"maxplayers"	"4"
+	"DisplayTitle"	"Blackout"
+	"Description"	"No power. Generators, noise and darkness."
+	"Author"	"SolutionsAsService"
+}

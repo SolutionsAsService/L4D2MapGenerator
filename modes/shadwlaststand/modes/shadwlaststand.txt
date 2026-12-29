@@ -1,0 +1,8 @@
+"shadwlaststand"
+{
+	"base"		"coop"
+	"maxplayers"	"4"
+	"DisplayTitle"	"Last Stand"
+	"Description"	"Hold your ground against rising waves. Buy, barricade, trap."
+	"Author"	"SolutionsAsService"
+}

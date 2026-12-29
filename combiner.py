@@ -1,4 +1,5 @@
 import MapTile
+import sites
 from VMFNode import vectorToString
 import os
 import random
@@ -43,6 +44,7 @@ def addTile(base, tile, blockingBoxes):
         if not collide(translatedBounds,blockingBoxes):
           blockingBoxes.append(translatedBounds)
           base.append(tile, connection, vectors)
+          base.joins.append(sites.doorway(vectors[1], connection[0]))
           return True
         else:
           print("Tiles collide")
@@ -67,6 +69,7 @@ def tryAddTile(base, tile, blockingBoxes):
   else:
     blockingBoxes.append(translatedBounds)
     base.append(tile, connection, vectors)
+    base.joins.append(sites.doorway(vectors[1], connection[0]))
     return True
     
 def selectAndTryToAddTile(base, tiles, blockingBoxes):
@@ -114,7 +117,9 @@ def generate(tilesdir, seed, tilecount, rotate=True):
   """Builds one map. Returns (base, tilesAdded, finaleAdded); base is already closed."""
   random.seed(seed)
   starts, tiles, finales = loadTiles(tilesdir, rotate)
-  base = random.choice(starts)
+  base = random.choice(starts).deepcopy()
+  base.bounds = base.bounds.copy()
+  base.joins = []
   finale = random.choice(finales)
   blockingBoxes = [base.bounds]
 
@@ -143,6 +148,7 @@ if __name__ == "__main__":
   parser.add_argument("--outfile", help="path to store the output file to", default="combined.vmf")
   parser.add_argument("--seed", type=int, help="Seed to initialize the pseudo-random number generator with. This random seed affects the selection of tiles and connections. Different values lead to completely different map layouts.", default=42)
   parser.add_argument("--tilecount", type=int, help="How many tiles there should be in the map.", default=19)
+  parser.add_argument("--sites", help="also write the game-mode positions (route, spots, doorways) to this .nut file")
   parser.add_argument("--no-rotate", action="store_true", help="Do not use the tiles rotated by 90, 180 and 270 degrees.")
   parser.add_argument("--tries", type=int, default=50, help="How many consecutive seeds (seed, seed+1, ...) to try until a map with a finale is found. A map without a finale is not playable, so it is never written. Use 1 for the old single-shot behaviour.")
   args = parser.parse_args()
@@ -164,6 +170,10 @@ if __name__ == "__main__":
 
   with open(args.outfile, "w") as file:
     file.write(base.map.root.ToStringRecurse(0))
+
+  if args.sites:
+    with open(args.sites, "w") as file:
+      file.write(sites.squirrel(sites.build(base.map.root, base.joins)))
 
   if args.cfgfile:
     try:

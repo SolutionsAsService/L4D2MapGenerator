@@ -1,0 +1,9 @@
+"AddonInfo"
+{
+	addonSteamAppID		550
+	addontitle		"Convoy"
+	addonversion		0.1.0
+	addontagline		"Escort a moving truck: fuel it, repair it, ride it."
+	addonauthor		"SolutionsAsService"
+	addonContent_Script	1
+}

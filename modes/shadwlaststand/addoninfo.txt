@@ -1,0 +1,9 @@
+"AddonInfo"
+{
+	addonSteamAppID		550
+	addontitle		"Last Stand"
+	addonversion		0.1.0
+	addontagline		"Hold your ground against rising waves. Buy, barricade, trap."
+	addonauthor		"SolutionsAsService"
+	addonContent_Script	1
+}

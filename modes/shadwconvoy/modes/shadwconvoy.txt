@@ -1,0 +1,8 @@
+"shadwconvoy"
+{
+	"base"		"coop"
+	"maxplayers"	"4"
+	"DisplayTitle"	"Convoy"
+	"Description"	"Escort a moving truck: fuel it, repair it, ride it."
+	"Author"	"SolutionsAsService"
+}

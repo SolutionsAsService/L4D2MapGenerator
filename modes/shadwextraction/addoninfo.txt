@@ -1,0 +1,9 @@
+"AddonInfo"
+{
+	addonSteamAppID		550
+	addontitle		"Extraction"
+	addonversion		0.1.0
+	addontagline		"Activate the site, hold out, get evacuated."
+	addonauthor		"SolutionsAsService"
+	addonContent_Script	1
+}

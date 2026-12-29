@@ -4,6 +4,8 @@ Created by Mc$core (http://www.hehoe.de/mcs). CC BY-SA 3.0.
 
 Doom levels also convert to Left 4 Dead 2 maps and campaigns: see [`doom/`](doom/README.md).
 
+Generated maps can carry positions for four game modes (Last Stand, Convoy, Extraction, Blackout): see [`modes/`](modes/README.md).
+
 ## Repository layout
 | Path | What it is |
 |---|---|
@@ -13,6 +15,9 @@ Doom levels also convert to Left 4 Dead 2 maps and campaigns: see [`doom/`](doom
 | `tiles/` | Tile sets: `office` (hand-made) and `corridor`, `sewer`, `hospital`, `street` (generated) |
 | `validate_vmf.py` | Checks a map or a tile set (IDs, spawn, nav markers, `--reach` flood fill) |
 | `selftest.py` | Rotation and translation self-test for a tile set |
+| `modes/` | Four SHADW game modes and their packer ([README](modes/README.md)) |
+| `sites.py`, `test_modes.py` | Route, spots and doorways of a generated map, for the modes |
+| `docs/roadmap.md` | Where the generator can go next |
 | `doom/` | Doom WAD to VMF converter, its tests and its [README](doom/README.md) |
 | `docs/sources.md` | Outside map sources and floor plans, with licenses and plans |
 | `.github/workflows/ci.yml` | Generates and validates every set on each push |

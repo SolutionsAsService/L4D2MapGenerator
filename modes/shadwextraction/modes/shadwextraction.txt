@@ -1,0 +1,8 @@
+"shadwextraction"
+{
+	"base"		"coop"
+	"maxplayers"	"4"
+	"DisplayTitle"	"Extraction"
+	"Description"	"Activate the site, hold out, get evacuated."
+	"Author"	"SolutionsAsService"
+}
