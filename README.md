@@ -25,6 +25,70 @@ change the reading. A link to a web page works when the page has a preview image
 Brightness shapes the map: lighter floor is higher (16 unit steps, never more than one between neighbours), darker walls are taller and use
 another material, and the lamps take the picture's colours. `--flat` turns this off.
 
+## Testing on a PC with the game (for agents)
+
+Everything here passes its checks without the game. **Nothing below has been run in Left 4 Dead 2 yet**: that is the job.
+
+### Rules
+
+- Never start a second copy of the game, and give every game session a time limit. Steam must be running.
+- Test with `-insecure` on a LAN game only (the tools already do).
+- Report what really happened. For each test give the furthest step reached: generated, compiled, nav built, loaded, hand-played. Quote errors.
+- Write the results to `docs/test-results.md` (date, commit, step reached, errors) and commit it.
+
+### Setup
+
+Windows with Left 4 Dead 2 and **Left 4 Dead 2 Authoring Tools** (`steam://install/563`, same Steam library), Python 3.10 or newer.
+
+```sh
+git clone https://github.com/SolutionsAsService/L4D2MapGenerator
+git clone https://github.com/SolutionsAsService/L4Dmcp
+git clone https://github.com/SolutionsAsService/shadw-modding
+pip install numpy pillow
+cd L4D2MapGenerator
+python test_endings.py && python test_modes.py      # must pass before touching the game
+```
+
+Register [L4Dmcp](https://github.com/SolutionsAsService/L4Dmcp) as an MCP server (its README, "Use it") and run `l4d_find_install`:
+`found` and `tools_ready` must both be true. The tools below are its tools. Pass full paths.
+
+### 1. A generated map (do this first)
+
+| Step | Do | Passes when |
+|---|---|---|
+| Generate | `python combiner.py --tilesdir tiles/corridor --seed 4 --tilecount 8 --outfile build/t1.vmf --cfgfile build/t1_nav.cfg` (make `build/` first) | `t1.vmf`, `t1_finale.nut`, `t1_nav.cfg` exist |
+| Check | `l4d_validate_vmf` | no problems |
+| Compile | `l4d_compile_map` on `build/t1.vmf` | `ok`, no leak, `finale_script` reported |
+| Nav | `l4d_nav_build` with `map_name` `t1`, `nav_cfg` `build/t1_nav.cfg` | `ok`, analysed, more than 50 areas, "finale area marked" |
+| Load | `l4d_run_map` `t1`, then `l4d_read_console_log` | `loaded`, `survived`, no script errors |
+| Play | console: `map t1` | survivors spawn, bots walk, infected chase, the radio is at the far end |
+| Finale | console: `sv_cheats 1`, then `ent_fire shadw_finale ForceFinaleStart` | waves and Tanks, the vehicle appears, standing by it wins |
+
+### 2. A picture map
+
+Same steps, generated with `python image2vmf.py <picture or link> build/p1.vmf` and `map_name` `p1`. Try a floor plan first, then a photo.
+Compare the map with `p1_preview.png`. A photo map has about 2,000 brushes: if the compile fails or takes too long, record the log, then
+try `--max-size 96`, then `--flat`. Also check that the 16 unit floor steps are walkable for survivors, bots and infected.
+
+### 3. The four game modes on stock maps
+
+From `shadw-modding`, one at a time, `shadwlaststand` first:
+
+```sh
+python tools/shadw-mod playtest mods/shadwlaststand
+```
+
+It installs the mode, starts `c1m2_streets`, and after you quit prints the script errors (saved in `mods/<mode>/build/playtest.log`).
+In chat: `!help`, `!start`. Check that waves stop between rounds, shop, barricades and traps work, and every Tank wave arrives.
+Then `shadwconvoy`, `shadwextraction`, `shadwblackout`. What to verify is listed in shadw-modding's `docs/MUTATIONS.md`.
+Fix mode code in shadw-modding, then `python modes/vendor.py ../shadw-modding` here.
+
+### 4. A mode on a generated map
+
+`python modes/pack.py shadwconvoy --tiles corridor --seed 3` writes `build/shadwconvoy_corridor_3.vmf` and `.vpk`. Compile and build nav as in
+step 1 (the map name is the file name), `l4d_install_addon` the `.vpk`, then `l4d_run_map` with `mode` `shadwconvoy`.
+The console must say `[SHADW] started, map positions: from generator`.
+
 ## Repository layout
 | Path | What it is |
 |---|---|
