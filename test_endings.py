@@ -41,3 +41,36 @@ with tempfile.TemporaryDirectory() as tmp:
   check(path)
   assert os.path.isfile(os.path.join(tmp, "plan_nav.cfg"))
   print("ok picture")
+
+  # any picture at all: blank, solid black, noise, a smooth gradient, tiny, and one fetched from a link
+  import functools
+  import http.server
+  import threading
+  import numpy
+  rng = numpy.random.default_rng(1)
+  ramp = numpy.tile(numpy.linspace(0, 255, 200, dtype=numpy.uint8), (120, 1))
+  pictures = {"white": Image.new("L", (300, 200), 255), "black": Image.new("L", (300, 200), 0), "tiny": Image.new("L", (3, 3), 128),
+              "noise": Image.fromarray(rng.integers(0, 256, (240, 320), dtype=numpy.uint8)), "gradient": Image.fromarray(ramp)}
+  for name, picture in pictures.items():
+    picture.save(os.path.join(tmp, name + ".png"))
+    out = os.path.join(tmp, name + ".vmf")
+    run("image2vmf.py", os.path.join(tmp, name + ".png"), out, "--max-size", "80")
+    check(out)
+    assert os.path.isfile(os.path.join(tmp, name + "_preview.png"))
+    print("ok any picture:", name)
+
+  with open(os.path.join(tmp, "page.html"), "w") as handle:
+    handle.write('<html><head><meta property="og:image" content="plan.png"></head></html>')
+  handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=tmp)
+  handler.log_message = lambda *a: None
+  server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+  threading.Thread(target=server.serve_forever, daemon=True).start()
+  for page in ("plan.png", "page.html"):
+    out = os.path.join(tmp, "link.vmf")
+    os.environ["NO_PROXY"] = "127.0.0.1"
+    run("image2vmf.py", "http://127.0.0.1:%d/%s" % (server.server_port, page), out)
+    check(out)
+  server.shutdown()
+  r = subprocess.run([sys.executable, "image2vmf.py", "file:///etc/hostname", os.path.join(tmp, "no.vmf")], cwd=HERE, capture_output=True, text=True)
+  assert r.returncode != 0 and "only http" in r.stderr
+  print("ok link")

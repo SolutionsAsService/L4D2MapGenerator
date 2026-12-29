@@ -1,6 +1,6 @@
 # Outside sources for map layouts
 
-We want more input than five hand-made tile sets: real level layouts from other games and real floor plans, turned into L4D2 geometry. This file records what we found, what its license allows, and where we keep it. **None of these sources has been converted yet.** `image2vmf.py` turns a plain black-and-white floor plan picture into a map.
+We want more input than five hand-made tile sets: real level layouts from other games and real floor plans, turned into L4D2 geometry. This file records what we found, what its license allows, and where we keep it. **None of these sources has been converted yet.** `image2vmf.py` turns any picture or link into a map.
 
 The raw downloads live outside this repo, in `H:\L4D2-sources` (they are large and some are not ours to redistribute). Only converters, notes and small derived tiles belong in the repo.
 

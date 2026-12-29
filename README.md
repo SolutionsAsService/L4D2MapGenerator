@@ -12,9 +12,15 @@ Every generated map ends: a radio at the finale starts waves and tanks, then an 
 Next to `out.vmf` you get `out_finale.nut`: put it in `left4dead2/scripts/vscripts/` (L4Dmcp's `l4d_compile_map` does this), and build the nav
 mesh with FINALE areas marked (L4Dmcp's `l4d_nav_build` does). Not yet played in game in this form; the Doom campaigns use the same entities.
 
+Any picture or web link can be a map:
+
 ```sh
-python3 image2vmf.py plan.png plan.vmf   # dark pixels are walls, light pixels are floor
+python3 image2vmf.py https://example.com/picture.jpg mymap.vmf   # or a file: plan.png, photo.jpg
 ```
+
+Floor plans and drawings keep their lines as walls; in photos the strong outlines become walls. Cut-off areas are joined by corridors, guns and
+medkits are placed at the start and ammo on the way, and `mymap_preview.png` shows the layout. `--mode plan|photo`, `--invert` and `--max-size`
+change the reading. Walls have one height and one material. A link to a web page works when the page has a preview image.
 
 ## Repository layout
 | Path | What it is |

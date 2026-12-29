@@ -11,6 +11,7 @@ It already knows what a hand-made map hides from a script: where the tiles, door
 | 5 | Campaigns: several maps with a shared seed and level changes | Convoy and Extraction across chapters | reuse `doom/`'s campaign code |
 | 6 | Blackout variants: per-tile lights with names, so a script can switch them | real darkness instead of fog | named lights in `make_tiles.py` |
 | 7 | Loops and branches instead of one chain | side routes for optional objectives | `combiner.py` changes; route search already copes |
+| 9 | Picture maps: heights and materials from the picture's tones, doors in plan gaps, the four modes' positions | a map that looks like its picture | `image2vmf.py`, then `sites.build` |
 | 8 | Positions from Doom maps | the four modes on converted Doom levels | run `sites.build` on `doom2vmf` output (sloped brushes make it coarse) |
 
 Other games: the tile joiner is VMF-specific, but the layout-to-positions idea carries to any game whose maps we generate.
